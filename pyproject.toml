@@ -16,6 +16,20 @@ dependencies = [
 # the production build. Keeping this file to runtime dependencies means the
 # deploy resolves exactly what the app needs to run, and nothing else.
 
+[tool.vercel]
+# Point at the Flask instance, not the Dash object.
+#
+# Vercel auto-detection would otherwise pick up the top-level `app`, which is a
+# Dash object whose `__call__` is `(*args, **kwargs)`. That signature matches
+# both the WSGI shape `(environ, start_response)` and the ASGI shape
+# `(scope, receive, send)`, so the runtime cannot tell them apart. Guessing ASGI
+# passes three arguments to a Flask app that takes two, and the function crashes
+# on every request with FUNCTION_INVOCATION_FAILED.
+#
+# `server` is the Flask app Dash wraps. Its `__call__` is unambiguously WSGI, so
+# there is nothing left to guess.
+entrypoint = "app:server"
+
 [tool.uv]
 # Nothing imports this project as an installed package; the modules sit at the
 # repo root and are imported directly. Without this, uv tries to build it and
