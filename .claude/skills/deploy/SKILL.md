@@ -47,7 +47,7 @@ the normal case deploying means pushing — run the gate above *before* the push
 not after.
 
 ```bash
-git push origin master
+git push origin main
 ```
 
 Then watch the build at <https://dashboard.render.com>. Do not report a deploy
