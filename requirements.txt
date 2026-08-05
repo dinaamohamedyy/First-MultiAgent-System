@@ -1,0 +1,5 @@
+# Runtime. Development and test extras live in pyproject.toml under [dev].
+dash>=2.17
+pandas>=2.2
+plotly>=5.22
+gunicorn>=22.0; sys_platform != 'win32'
