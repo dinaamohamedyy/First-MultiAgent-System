@@ -41,11 +41,23 @@ Open <http://localhost:8050>.
 
 ## Run the tests
 
-Install the development extras first:
+Install the development dependencies first:
 
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements-dev.txt
 ```
+
+Then, to run the browser layer, upgrade selenium past the pin `dash[testing]`
+carries:
+
+```bash
+pip install --upgrade "selenium>=4.20"
+```
+
+That second step is deliberate and separate. `dash[testing]` pins
+`selenium<=4.2.0`, which predates Selenium Manager and needs a chromedriver you
+install and version-match by hand. On 4.20+ the driver is fetched for you. The
+two cannot go in one file — pip and uv both refuse the pair.
 
 The fast layer — 214 tests, about two seconds, no browser:
 
@@ -62,33 +74,54 @@ pytest -m browser -q --headless
 The browser tests need Chrome installed. `selenium>=4.20` downloads a matching
 chromedriver itself, so there is nothing to install by hand.
 
-## Deploy to Render
+Headless Chrome does not move focus on a synthetic Tab keystroke, so the
+focus-order test asserts document order instead. Confirming real focus traversal
+needs a headed run.
 
-The repo contains a `render.yaml`, so Render can configure the service itself.
+## Deploy
 
-1. Go to <https://dashboard.render.com/blueprints> and click **New Blueprint
-   Instance**.
-2. Connect your GitHub account and pick this repository.
-3. Render reads `render.yaml` and shows a service called `revenue-dashboard`.
-   Click **Apply**.
-4. The first build takes a few minutes — pandas and plotly are large.
+Deployed on **Vercel**, from this repo. Import the repository in Vercel and it
+configures itself — there is no build or start command to enter. Every push to
+`main` redeploys.
 
-Every push to the default branch redeploys automatically.
+What Vercel does with this repo, and why each piece is shaped the way it is:
 
-**The free plan sleeps after about 15 minutes of no traffic.** The next visit
-takes roughly 30 seconds to wake it. That is the plan working as intended, not a
-broken deploy.
+- **Dependencies come from `pyproject.toml`, not `requirements.txt`.** Vercel
+  builds with `uv`, which prefers `pyproject.toml` and ignores the requirements
+  file entirely.
+- **`uv lock` resolves every dependency group declared in `pyproject.toml`,
+  including optional ones.** This is why dev and test dependencies live in
+  `requirements-dev.txt` instead: a conflict between two dev tools would
+  otherwise fail the production build, which is exactly what happened once.
+- **`.python-version` selects Python 3.13.** Vercel supports 3.12, 3.13, 3.14.
+- **The entrypoint is auto-detected**: the top-level `app` in `app.py`. That
+  works because `Dash.__call__` proxies to the underlying Flask app, so the Dash
+  object is itself a valid WSGI application.
+- **`gunicorn` is unused here.** Vercel is serverless and runs no WSGI server of
+  its own. It stays declared for the Docker and Render paths below.
+
+Because it is serverless, a request arriving after an idle period pays a cold
+start. There is no always-on process to keep warm.
 
 ### If the deploy fails
 
-- **"No open ports detected"** — the app bound to the wrong address. The start
-  command in `render.yaml` binds `0.0.0.0`, not `127.0.0.1`, which is what makes
-  it reachable from outside the container.
-- **A Python version error during build** — delete `.python-version` and redeploy
-  to let Render choose its own default.
-- **The build is killed partway through** — the free plan has 512 MB of RAM.
-  `--preload` in the start command exists so the two workers share one copy of
-  pandas and plotly in memory rather than loading it twice.
+- **`Failed to run "uv lock"`** — two declared dependencies cannot both be
+  satisfied. The error text names the conflicting pair; read it from the bottom
+  up, where the conclusion is. Check nothing dev-only has crept into
+  `pyproject.toml`.
+- **Bundle size** — pandas, plotly, dash, and numpy are large, and Vercel caps
+  uncompressed function size. The fix is an `excludeFiles` glob under
+  `functions` in a `vercel.json`, dropping `tests/`, `design/`, and `.claude/`.
+  Do **not** exclude `assets/` — Dash serves the stylesheet from there.
+- **A Python version error** — delete `.python-version` to fall back to Vercel's
+  default.
+
+### Other hosts
+
+`render.yaml` and the `Dockerfile` are kept for portability and are both unused
+by Vercel. Each runs gunicorn bound to `0.0.0.0` on `$PORT`, which is what makes
+a container reachable from outside — binding `127.0.0.1` is the usual cause of
+"no open ports detected" on a deploy that otherwise succeeded.
 
 ## Project layout
 

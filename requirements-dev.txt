@@ -1,0 +1,25 @@
+# Development and test dependencies.
+#   pip install -r requirements-dev.txt
+#
+# Deliberately not in pyproject.toml: Vercel builds with `uv lock`, which
+# resolves every group declared there including optional ones, so anything in
+# here would have to satisfy a production deploy as well.
+-r requirements.txt
+
+# Provides the `dash_duo` fixture the browser tests use.
+dash[testing]>=2.17
+
+pytest>=8.2
+pytest-cov>=5.0
+ruff>=0.5
+mypy>=1.10
+pandas-stubs
+
+# NOTE: dash[testing] pins selenium<=4.2.0, which predates Selenium Manager and
+# therefore needs a chromedriver installed by hand and version-matched to your
+# Chrome. The browser suite passes on selenium 4.46, where the driver is fetched
+# automatically. Upgrading past that pin is a deliberate choice, so it is a
+# separate command rather than a line here that would make this file
+# unresolvable:
+#
+#   pip install --upgrade "selenium>=4.20"
