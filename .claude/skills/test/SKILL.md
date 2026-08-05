@@ -31,9 +31,14 @@ pytest -m browser -q --headless
 ```
 
 `dash.testing` drives a real browser through the `dash_duo` fixture. It needs
-`dash[testing]` installed and a matching chromedriver on PATH. If a run fails to
-start, check that first — a webdriver mismatch looks like a test failure but is
-an environment problem, and reporting it as a product failure is wrong.
+`dash[testing]` and `selenium>=4.20`, which fetches a matching chromedriver
+itself. If every test in the layer errors identically at startup, that is a
+webdriver problem, not a product one — check `selenium` is 4.20 or newer before
+reporting anything as a product failure.
+
+Note that headless Chrome does not move focus on a synthetic Tab keystroke, so
+focus-order tests here assert document order instead. Anything that genuinely
+needs real focus traversal has to be run headed.
 
 ## Everything
 

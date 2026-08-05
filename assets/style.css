@@ -17,6 +17,16 @@
 
   --radius: 10px;
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Fallback stack for ▲ ▼ ▬ so a missing glyph never renders as a tofu box.
+     Applies only to .stat-change-glyph. */
+  --font-symbol: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", sans-serif;
+
+  /* Responsive stat value size; the breakpoint queries below override it. */
+  --stat-value-size: 1.75rem;
+  /* Prose value ("No prior data") does not fit at display size. */
+  --stat-value-size-text: 1rem;
+  /* Two reserved label lines, so all four cards align on one baseline. */
+  --stat-label-min-height: 2.1rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -65,7 +75,7 @@ body {
 
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
@@ -83,14 +93,31 @@ body {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  /* "Change vs previous period" wraps to two lines at every breakpoint;
+     reserving the height keeps all four values on one baseline. */
+  min-height: var(--stat-label-min-height);
 }
 
 .stat-value {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--stat-value-size);
   font-weight: 600;
   /* Tabular figures stop the number jittering as values change. */
   font-variant-numeric: tabular-nums;
+}
+
+/* Its own span only so the symbol stack applies here without pulling the digits
+   out of the tabular figures above. */
+.stat-change-glyph {
+  font-family: var(--font-symbol);
+}
+
+/* "No prior data" is prose, not a number, and not an error: quieter and smaller
+   than a value, and visibly unlike the full-size em dash of the failed state.
+   Direction itself gets no colour — the glyph and the sign carry it. */
+.stat-change-text {
+  font-size: var(--stat-value-size-text);
+  color: var(--muted);
 }
 
 .chart {
@@ -133,8 +160,26 @@ body {
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
+/* compact: four cards do not fit abreast below 960px — the row goes 2×2 rather
+   than to a single column, which would push the chart off every phone screen. */
+@media (max-width: 959.98px) {
+  :root {
+    --stat-value-size: 1.5rem;
+  }
+
   .stat-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* mobile. 639.98px, not 640px: a 640px viewport is compact, and the old
+   boundary caught it. */
+@media (max-width: 639.98px) {
+  :root {
+    --stat-value-size: 1.25rem;
+  }
+
+  .stat {
+    padding: var(--space-2);
   }
 }
