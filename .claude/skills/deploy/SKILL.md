@@ -39,10 +39,28 @@ python -c "from app import server; print(server)"
 If `debug=True` is set anywhere in the production path, stop. It exposes a
 callback debugger and a code-executing console to anyone who reaches the page.
 
-## 3. Build and deploy
+## 3. Deploy
 
-The image runs `gunicorn app:server`, never the Dash dev server. Build and
-verify it locally before it goes anywhere:
+**This project deploys to Render**, configured by `render.yaml` in the repo
+root. Render redeploys automatically on every push to the default branch, so in
+the normal case deploying means pushing — run the gate above *before* the push,
+not after.
+
+```bash
+git push origin master
+```
+
+Then watch the build at <https://dashboard.render.com>. Do not report a deploy
+as done until the service reports Live and step 4 below passes.
+
+To change how it runs — workers, timeout, plan, Python version — edit
+`render.yaml` and push; do not reconfigure the service by hand in Render's UI,
+or the repo stops describing what is actually running.
+
+### Container path (other hosts)
+
+`render.yaml` does not use the Dockerfile. The image exists for portability to
+Fly, Cloud Run, or any container host, and respects `$PORT` the same way:
 
 ```bash
 docker build -t dashboard:local .
